@@ -1,0 +1,42 @@
+# AI-Powered E-commerce Platform
+
+A full-stack project using HTML, CSS, Vanilla JavaScript, Node.js, Express, PostgreSQL and Python/FastAPI.
+
+## Architecture
+- client/: responsive browser storefront (no frontend build tools)
+- server/: Express REST API, authentication and business logic
+- database/: PostgreSQL schema and sample catalog data
+- ai-service/: separate FastAPI foundation for the shopping assistant
+- docs/: architecture and development notes
+
+## Requirements
+Node.js 20+, PostgreSQL 14+, Python 3.10+.
+
+## Run locally
+1. Create a PostgreSQL database named ai_ecommerce.
+2. Copy .env.example to .env and set your database URL and a long random JWT_SECRET.
+3. Run database/schema.sql, then database/seed.sql against that database.
+4. Run npm install, then npm run dev.
+5. Visit http://localhost:3000 and http://localhost:3000/api/health.
+
+AI service:
+cd ai-service
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+
+## Initial endpoints
+GET /api/health
+GET /api/products
+GET /api/products/:id
+POST /api/auth/register
+POST /api/auth/login
+
+## Security
+Never commit real secrets. Passwords are bcrypt-hashed and SQL uses parameters. Configure HTTPS, production CORS, rate limiting, input validation and monitoring before public deployment. AI tool calls will be allow-listed and authorized by the backend; the model must never receive arbitrary SQL access.
+
+## Roadmap
+Catalog UI/API → authentication → cart → checkout/orders → admin/inventory → AI assistant tools → tests/deployment.
+
+MIT License.
