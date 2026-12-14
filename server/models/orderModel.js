@@ -35,7 +35,7 @@ async function checkout(userId, shippingName, shippingAddress) {
     }
     const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
     const orderResult = await client.query(
-      "INSERT INTO orders (user_id, total_amount, shipping_name, shipping_address) VALUES ($1, $2, $3, $4) RETURNING id, status, total_amount, shipping_name, shipping_address, created_at",
+      "INSERT INTO orders (user_id, total_amount, shipping_name, shipping_address, payment_method, payment_status) VALUES ($1, $2, $3, $4, 'cash_on_delivery', 'unpaid') RETURNING id, status, total_amount, shipping_name, shipping_address, payment_method, payment_status, created_at",
       [userId, total.toFixed(2), shippingName, shippingAddress]
     );
     const order = orderResult.rows[0];
@@ -63,7 +63,7 @@ async function checkout(userId, shippingName, shippingAddress) {
 
 async function listForUser(userId) {
   const result = await db.query(
-    "SELECT id, status, payment_status, total_amount, shipping_name, shipping_address, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC",
+    "SELECT id, status, payment_method, payment_status, total_amount, shipping_name, shipping_address, created_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC",
     [userId]
   );
   return result.rows;
@@ -71,7 +71,7 @@ async function listForUser(userId) {
 
 async function findForUser(userId, orderId) {
   const orderResult = await db.query(
-    "SELECT id, status, payment_status, total_amount, shipping_name, shipping_address, created_at FROM orders WHERE user_id = $1 AND id = $2",
+    "SELECT id, status, payment_method, payment_status, total_amount, shipping_name, shipping_address, created_at FROM orders WHERE user_id = $1 AND id = $2",
     [userId, orderId]
   );
   if (!orderResult.rowCount) return null;
