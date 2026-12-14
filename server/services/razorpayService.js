@@ -11,22 +11,34 @@ function credentials() {
   return { keyId, keySecret };
 }
 
+function authorization(keyId, keySecret) {
+  return "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64");
+}
+
 async function createGatewayOrder({ amountPaise, receipt, notes }) {
   const { keyId, keySecret } = credentials();
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(keyId + ":" + keySecret).toString("base64"),
-      "Content-Type": "application/json"
-    },
+    headers: { Authorization: authorization(keyId, keySecret), "Content-Type": "application/json" },
     body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt, notes })
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     console.error("Razorpay order creation failed:", result.error?.code || response.status);
-    const error = new Error("Unable to start payment. Please try again.");
-    error.status = 502;
-    throw error;
+    const error = new Error("Unable to start payment. Please try again."); error.status = 502; throw error;
+  }
+  return result;
+}
+
+async function fetchPayment(paymentId) {
+  const { keyId, keySecret } = credentials();
+  const response = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(paymentId), {
+    headers: { Authorization: authorization(keyId, keySecret) }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Razorpay payment lookup failed:", result.error?.code || response.status);
+    const error = new Error("Could not confirm payment status with Razorpay."); error.status = 502; throw error;
   }
   return result;
 }
@@ -37,19 +49,16 @@ function safeHexEqual(expected, supplied) {
   const b = Buffer.from(supplied, "hex");
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-
 function verifyCheckoutSignature(orderId, paymentId, signature) {
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!secret) return false;
   const expected = crypto.createHmac("sha256", secret).update(orderId + "|" + paymentId).digest("hex");
   return safeHexEqual(expected, signature);
 }
-
 function verifyWebhookSignature(rawBody, signature) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret || !Buffer.isBuffer(rawBody)) return false;
   const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
   return safeHexEqual(expected, signature);
 }
-
-module.exports = { createGatewayOrder, verifyCheckoutSignature, verifyWebhookSignature };
+module.exports = { createGatewayOrder, fetchPayment, verifyCheckoutSignature, verifyWebhookSignature };
