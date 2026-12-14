@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Thoughtfully selected everyday essentials.">
+  <meta name="description" content="Northstar Market — thoughtfully selected everyday essentials.">
   <title>Northstar Market — Everyday, elevated.</title>
   <link rel="stylesheet" href="/css/styles.css">
   <script src="/js/app.js" defer></script>
@@ -12,7 +12,7 @@
   <header class="site-header">
     <a class="brand" href="/">NORTHSTAR<span>.</span></a>
     <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#story">Our story</a></nav>
-    <a class="cart-link" href="#shop">Explore collection ↗</a>
+    <div class="header-actions"><button id="account-button" class="text-button">Sign in</button><button id="cart-button" class="cart-button">Bag <span id="cart-count">0</span></button></div>
   </header>
   <main>
     <section class="hero">
@@ -29,5 +29,26 @@
     <section class="story" id="story"><p class="eyebrow">A LITTLE MORE INTENTION</p><h2>Less noise.<br><em>More meaning.</em></h2><p>We believe the things we bring into our lives should earn their place. Northstar is a growing collection built around quality, usefulness and thoughtful design.</p></section>
   </main>
   <footer><a class="brand" href="/">NORTHSTAR<span>.</span></a><p>Thoughtfully selected. Made for everyday.</p><small>© <span id="year"></span> Northstar Market</small></footer>
+
+  <dialog id="account-dialog" class="site-dialog">
+    <form method="dialog" class="dialog-top"><h2 id="account-title">Welcome back</h2><button class="icon-button" aria-label="Close">×</button></form>
+    <div class="auth-tabs"><button type="button" data-auth-mode="login" class="active">Sign in</button><button type="button" data-auth-mode="register">Create account</button></div>
+    <form id="auth-form" class="stack-form">
+      <label id="name-field" hidden>Name<input name="name" autocomplete="name" minlength="2"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="solid-button" type="submit" id="auth-submit">Sign in</button><p class="form-message" id="auth-message" role="status"></p>
+    </form>
+    <button id="logout-button" class="text-button logout-button" hidden>Sign out</button>
+  </dialog>
+
+  <dialog id="cart-dialog" class="site-dialog cart-dialog">
+    <form method="dialog" class="dialog-top"><h2>Your bag</h2><button class="icon-button" aria-label="Close">×</button></form>
+    <div id="cart-items" class="cart-items"><p class="empty">Your bag is empty.</p></div>
+    <div class="cart-summary"><div><span>Subtotal</span><strong id="cart-subtotal">₹0.00</strong></div>
+      <form id="checkout-form" class="stack-form"><label>Delivery name<input name="shippingName" required minlength="2" maxlength="100"></label><label>Delivery address<textarea name="shippingAddress" required minlength="10" maxlength="1000" rows="3"></textarea></label><button class="solid-button" type="submit">Place order</button><p class="form-message" id="checkout-message" role="status"></p></form>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
