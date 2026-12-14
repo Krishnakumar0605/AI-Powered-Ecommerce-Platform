@@ -68,9 +68,6 @@ async function webhook(req, res) {
           await payments.markPaid(order.id, payment.id);
         }
       }
-    } else if (event.event === "payment.failed") {
-      const payment = event.payload?.payment?.entity;
-      if (payment?.order_id) await payments.markFailed(payment.order_id);
     }
     return res.json({ received: true });
   } catch (error) {
