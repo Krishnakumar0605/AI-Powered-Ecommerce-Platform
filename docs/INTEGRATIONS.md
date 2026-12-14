@@ -1,24 +1,29 @@
-# OpenAI and Razorpay setup
+# AI assistant and Cash on Delivery
 
-## OpenAI shopping assistant
+## AI shopping assistant
 - Authenticated endpoint: `POST /api/ai/assistant`
 - JSON body: `{ "message": "Help me find a travel backpack" }`
 - Uses the OpenAI Responses API from the Express server.
-- The model receives only a limited catalog snapshot of active products. It cannot run SQL or initiate orders/payments.
-- Configure `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the backend environment. Never expose the API key in browser JavaScript.
+- The model receives a limited snapshot of active products. It cannot run SQL or initiate orders/payments.
+- Configure `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the backend environment.
+- Keep the OpenAI API key on the server; never expose it in browser JavaScript.
 
-## Razorpay checkout
-1. Apply `database/migrations/20261214_add_payment_columns.sql` in the Supabase SQL Editor.
-2. Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as backend environment variables. Start with Razorpay Test Mode and enable automatic payment capture in the Razorpay dashboard.
-3. Configure the webhook URL as `https://YOUR_API_HOST/api/payments/webhook` and subscribe to `payment.captured`.
-4. The browser calls `POST /api/payments/checkout` with `shippingName` and `shippingAddress`. The server calculates the total from the database and creates a Razorpay order.
-5. Razorpay Checkout returns `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature`. Send these to `POST /api/payments/verify` as `orderId`, `paymentId`, and `signature`.
-6. The server verifies the HMAC and checks the payment directly with Razorpay before marking the order paid. The webhook handles asynchronous captured-payment events. Individual failed attempts do not release stock because Razorpay Checkout may allow another attempt against the same order.
+## Cash on Delivery
+- No payment gateway or provider account is required.
+- Authenticated checkout endpoint: `POST /api/orders`
+- JSON body: `{ "shippingName": "Customer name", "shippingAddress": "Full delivery address" }`
+- The server calculates the total from the database, validates product availability, creates the order, decreases stock and clears the cart in one database transaction.
+- New orders use `payment_method = 'cash_on_delivery'` and `payment_status = 'unpaid'`.
+- Customers pay the delivery amount in cash when the order arrives.
+- Admins can update order fulfilment status using `PATCH /api/admin/orders/:id/status`.
+- After an order is marked `delivered` and cash is physically collected, an admin can record collection using `PATCH /api/admin/orders/:id/cash-collected` with an empty JSON body. This changes the payment status to `paid`.
+- The admin endpoints require an authenticated admin account.
 
-The browser must not mark an order paid. Never accept an amount from the browser. Do not use live keys until Test Mode flows and webhook delivery are verified.
+## Supabase migration
+Apply `database/migrations/20261214_add_cod_payment_method.sql` in the Supabase SQL Editor before using COD checkout on an existing database. Fresh databases should use the updated `database/schema.sql`.
 
 ## Operational notes
-- Checkout temporarily reserves/decrements inventory before payment. An individual `payment.failed` event is deliberately not treated as final because another attempt may succeed. A scheduled expiry/reconciliation job to release stock from abandoned unpaid orders is still required before production.
-- Reconcile captured payments, refunds and disputes against Razorpay reports.
-- Add rate limiting, idempotency, payment expiry, refund workflows, monitoring, HTTPS and production CORS before launch.
-- Do not expose database connection strings, JWT secrets, OpenAI keys, or Razorpay secrets in client code or Git.
+- Verify delivery addresses and stock before confirming fulfilment.
+- A cancelled order currently requires an explicit inventory-restock workflow before production use.
+- Add rate limiting, HTTPS, production CORS, monitoring, audit logging and appropriate database privileges before public launch.
+- Never commit database connection strings, JWT secrets or OpenAI API keys.
