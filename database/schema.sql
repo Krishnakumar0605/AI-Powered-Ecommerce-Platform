@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS orders (
   total_amount NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0),
   shipping_name VARCHAR(100) NOT NULL,
   shipping_address TEXT NOT NULL,
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid'
+    CHECK (payment_status IN ('unpaid', 'created', 'paid', 'failed', 'refunded')),
+  razorpay_order_id VARCHAR(100) UNIQUE,
+  razorpay_payment_id VARCHAR(100) UNIQUE,
+  paid_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
