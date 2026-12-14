@@ -20,7 +20,7 @@ async function answerShoppingQuestion(message) {
     method: "POST",
     headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-5.5",
+      model: process.env.OPENAI_MODEL || "gpt-6-luna",
       instructions: [
         "You are Northstar Market's helpful shopping assistant.",
         "Use only the supplied catalog for products, availability, prices, and features.",
