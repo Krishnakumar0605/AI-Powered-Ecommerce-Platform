@@ -1,16 +1,47 @@
-const productsContainer = document.querySelector("#products");
-const searchInput = document.querySelector("#search");
-const categorySelect = document.querySelector("#category");
-const countLabel = document.querySelector("#product-count");
+const $ = (selector) => document.querySelector(selector);
+const productsContainer = $("#products");
+const searchInput = $("#search");
+const categorySelect = $("#category");
+const countLabel = $("#product-count");
+const accountDialog = $("#account-dialog");
+const cartDialog = $("#cart-dialog");
 let allProducts = [];
+let cart = { items: [], subtotal: "0.00", itemCount: 0 };
+let authMode = "login";
 let searchTimer;
+let toastTimer;
 
 function escapeHtml(value) {
   const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => map[char]);
 }
-function formatPrice(value) {
+function money(value) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value));
+}
+function token() { return sessionStorage.getItem("northstar_token"); }
+function notify(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+}
+async function api(url, options = {}) {
+  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
+  if (token()) headers.Authorization = "Bearer " + token();
+  const response = await fetch(url, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401 && token()) {
+      sessionStorage.removeItem("northstar_token");
+      updateAccountButton();
+    }
+    throw new Error(data.message || data.detail || "Something went wrong. Please try again.");
+  }
+  return data;
+}
+function updateAccountButton() {
+  $("#account-button").textContent = token() ? "My account" : "Sign in";
 }
 function renderProducts(items) {
   countLabel.textContent = items.length + (items.length === 1 ? " piece in this edit" : " pieces in this edit");
@@ -22,10 +53,12 @@ function renderProducts(items) {
     const picture = item.image_url
       ? '<img src="' + escapeHtml(item.image_url) + '" alt="' + escapeHtml(item.name) + '" loading="lazy">'
       : '<span class="product-placeholder">N°</span>';
+    const unavailable = Number(item.stock_quantity) < 1;
     return '<article class="product-card"><div class="product-image">' + picture +
       '</div><div class="product-info"><div><h3>' + escapeHtml(item.name) +
-      '</h3><p>' + escapeHtml(item.category || "The collection") +
-      '</p></div><span class="price">' + formatPrice(item.price) + '</span></div></article>';
+      '</h3><p>' + escapeHtml(item.category || "The collection") + '</p></div><span class="price">' + money(item.price) +
+      '</span></div><button class="add-button" data-add="' + Number(item.id) + '" ' + (unavailable ? "disabled" : "") + '>' +
+      (unavailable ? "Out of stock" : "Add to bag") + '</button></article>';
   }).join("");
 }
 function applyFilters() {
@@ -38,9 +71,7 @@ function applyFilters() {
 }
 async function loadProducts() {
   try {
-    const response = await fetch("/api/products");
-    if (!response.ok) throw new Error("Could not load products");
-    const data = await response.json();
+    const data = await api("/api/products");
     allProducts = data.products || [];
     const categories = [...new Set(allProducts.map((item) => item.category).filter(Boolean))].sort();
     categorySelect.innerHTML = '<option value="">All categories</option>' +
@@ -52,10 +83,162 @@ async function loadProducts() {
     console.error(error);
   }
 }
+async function refreshCart() {
+  if (!token()) {
+    cart = { items: [], subtotal: "0.00", itemCount: 0 };
+    renderCart();
+    return;
+  }
+  try {
+    const data = await api("/api/cart");
+    cart = data.cart;
+    renderCart();
+  } catch (error) { notify(error.message); }
+}
+function renderCart() {
+  $("#cart-count").textContent = cart.itemCount || 0;
+  $("#cart-subtotal").textContent = money(cart.subtotal || 0);
+  if (!cart.items || !cart.items.length) {
+    $("#cart-items").innerHTML = '<p class="empty">Your bag is empty. Find something you love in the collection.</p>';
+    return;
+  }
+  $("#cart-items").innerHTML = cart.items.map((item) =>
+    '<article class="cart-row"><div><h3>' + escapeHtml(item.name) + '</h3><p>' + money(item.price) + ' each</p>' +
+    '<div class="quantity-controls"><button data-qty="' + item.product_id + '" data-change="-1" aria-label="Decrease quantity">−</button><span>' +
+    item.quantity + '</span><button data-qty="' + item.product_id + '" data-change="1" aria-label="Increase quantity">+</button>' +
+    '<button class="remove-button" data-remove="' + item.product_id + '">Remove</button></div></div><strong>' +
+    money(item.line_total) + '</strong></article>'
+  ).join("");
+}
+async function addToCart(id) {
+  if (!token()) {
+    notify("Please sign in before adding items to your bag.");
+    accountDialog.showModal();
+    return;
+  }
+  try {
+    const data = await api("/api/cart/items", { method: "POST", body: JSON.stringify({ productId: id, quantity: 1 }) });
+    cart = data.cart;
+    renderCart();
+    notify("Added to your bag.");
+  } catch (error) { notify(error.message); }
+}
+async function changeQuantity(id, quantity) {
+  try {
+    const data = await api("/api/cart/items/" + id, { method: "PUT", body: JSON.stringify({ quantity }) });
+    cart = data.cart;
+    renderCart();
+  } catch (error) { notify(error.message); }
+}
+function setAuthMode(mode) {
+  authMode = mode;
+  $("#account-title").textContent = mode === "login" ? "Welcome back" : "Create your account";
+  $("#name-field").hidden = mode !== "register";
+  $("#name-field input").required = mode === "register";
+  $("#auth-form [name=password]").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("#auth-submit").textContent = mode === "login" ? "Sign in" : "Create account";
+  $("#auth-message").textContent = "";
+  document.querySelectorAll("[data-auth-mode]").forEach((button) => button.classList.toggle("active", button.dataset.authMode === mode));
+}
+$("#auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const payload = { email: form.get("email"), password: form.get("password") };
+  if (authMode === "register") payload.name = form.get("name");
+  const button = $("#auth-submit");
+  button.disabled = true;
+  try {
+    const data = await api("/api/auth/" + (authMode === "login" ? "login" : "register"), {
+      method: "POST", body: JSON.stringify(payload)
+    });
+    sessionStorage.setItem("northstar_token", data.token);
+    updateAccountButton();
+    await refreshCart();
+    accountDialog.close();
+    event.currentTarget.reset();
+    notify("Welcome, " + data.user.name + ".");
+  } catch (error) { $("#auth-message").textContent = error.message; }
+  finally { button.disabled = false; }
+});
+$("#logout-button").addEventListener("click", () => {
+  sessionStorage.removeItem("northstar_token");
+  updateAccountButton();
+  refreshCart();
+  accountDialog.close();
+  notify("You have signed out.");
+});
+$("#account-button").addEventListener("click", async () => {
+  if (token()) {
+    $("#account-title").textContent = "You're signed in";
+    $("#auth-form").hidden = true;
+    $("#logout-button").hidden = false;
+    document.querySelector(".auth-tabs").hidden = true;
+  } else {
+    $("#auth-form").hidden = false;
+    $("#logout-button").hidden = true;
+    document.querySelector(".auth-tabs").hidden = false;
+    setAuthMode("login");
+  }
+  accountDialog.showModal();
+});
+accountDialog.addEventListener("close", () => {
+  $("#auth-form").hidden = false;
+  $("#logout-button").hidden = true;
+  document.querySelector(".auth-tabs").hidden = false;
+});
+document.querySelectorAll("[data-auth-mode]").forEach((button) => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
+$("#cart-button").addEventListener("click", async () => {
+  await refreshCart();
+  if (!token()) {
+    notify("Sign in to view your saved bag.");
+    accountDialog.showModal();
+    return;
+  }
+  cartDialog.showModal();
+});
+productsContainer.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-add]");
+  if (button) addToCart(Number(button.dataset.add));
+});
+$("#cart-items").addEventListener("click", async (event) => {
+  const qty = event.target.closest("[data-qty]");
+  const remove = event.target.closest("[data-remove]");
+  if (qty) {
+    const item = cart.items.find((entry) => Number(entry.product_id) === Number(qty.dataset.qty));
+    if (item) await changeQuantity(item.product_id, Math.max(0, item.quantity + Number(qty.dataset.change)));
+  } else if (remove) {
+    try {
+      const data = await api("/api/cart/items/" + remove.dataset.remove, { method: "DELETE" });
+      cart = data.cart; renderCart();
+    } catch (error) { notify(error.message); }
+  }
+});
+$("#checkout-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!cart.items.length) { $("#checkout-message").textContent = "Your bag is empty."; return; }
+  const form = new FormData(event.currentTarget);
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  try {
+    const data = await api("/api/orders/checkout", {
+      method: "POST",
+      body: JSON.stringify({ shippingName: form.get("shippingName"), shippingAddress: form.get("shippingAddress") })
+    });
+    cart = { items: [], subtotal: "0.00", itemCount: 0 };
+    renderCart();
+    event.currentTarget.reset();
+    $("#checkout-message").textContent = "Order #" + data.order.id + " placed successfully.";
+    await loadProducts();
+    notify("Your order has been placed.");
+  } catch (error) { $("#checkout-message").textContent = error.message; }
+  finally { button.disabled = false; }
+});
 searchInput.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(applyFilters, 180);
 });
 categorySelect.addEventListener("change", applyFilters);
-document.querySelector("#year").textContent = new Date().getFullYear();
+$("#year").textContent = new Date().getFullYear();
+updateAccountButton();
 loadProducts();
+refreshCart();
