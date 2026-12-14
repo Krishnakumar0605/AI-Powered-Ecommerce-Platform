@@ -31,7 +31,7 @@ async function deactivateProduct(id) {
 
 async function listOrders() {
   const result = await db.query(
-    `SELECT o.id, o.user_id, u.email, o.status, o.total_amount,
+    `SELECT o.id, o.user_id, u.email, o.status, o.payment_method, o.payment_status, o.total_amount,
             o.shipping_name, o.shipping_address, o.created_at
      FROM orders o JOIN users u ON u.id=o.user_id
      ORDER BY o.created_at DESC`
@@ -47,4 +47,16 @@ async function updateOrderStatus(id, status) {
   return result.rows[0] || null;
 }
 
-module.exports = { createProduct, updateProduct, deactivateProduct, listOrders, updateOrderStatus };
+async function markCashCollected(id) {
+  const result = await db.query(
+    `UPDATE orders
+     SET payment_status='paid', updated_at=NOW()
+     WHERE id=$1 AND payment_method='cash_on_delivery'
+       AND payment_status='unpaid' AND status='delivered'
+     RETURNING id, status, payment_method, payment_status, updated_at`,
+    [id]
+  );
+  return result.rows[0] || null;
+}
+
+module.exports = { createProduct, updateProduct, deactivateProduct, listOrders, updateOrderStatus, markCashCollected };
