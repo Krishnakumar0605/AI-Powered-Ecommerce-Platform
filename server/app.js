@@ -16,7 +16,7 @@ app.use(helmet({
     directives: {
       scriptSrc: ["'self'", "https://checkout.razorpay.com"],
       frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
-      connectSrc: ["'self'", "https://api.razorpay.com"]
+      connectSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"]
     }
   }
 }));
