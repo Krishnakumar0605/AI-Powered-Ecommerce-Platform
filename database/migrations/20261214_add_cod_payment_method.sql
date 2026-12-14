@@ -3,28 +3,16 @@ ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
   ADD COLUMN IF NOT EXISTS payment_method VARCHAR(30) NOT NULL DEFAULT 'cash_on_delivery';
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'orders_payment_status_cod_check'
-      AND conrelid = 'orders'::regclass
-  ) THEN
-    ALTER TABLE orders
-      ADD CONSTRAINT orders_payment_status_cod_check
-      CHECK (payment_status IN ('unpaid', 'paid', 'refunded'));
-  END IF;
-END $$;
+-- Older Razorpay experiments may have left these unpaid gateway states behind.
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_cod_check;
+UPDATE orders SET payment_status = 'unpaid' WHERE payment_status IN ('created', 'failed');
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'orders_payment_method_check'
-      AND conrelid = 'orders'::regclass
-  ) THEN
-    ALTER TABLE orders
-      ADD CONSTRAINT orders_payment_method_check
-      CHECK (payment_method IN ('cash_on_delivery'));
-  END IF;
-END $$;
+ALTER TABLE orders
+  ADD CONSTRAINT orders_payment_status_cod_check
+  CHECK (payment_status IN ('unpaid', 'paid', 'refunded'));
+
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
+ALTER TABLE orders
+  ADD CONSTRAINT orders_payment_method_check
+  CHECK (payment_method IN ('cash_on_delivery'));
