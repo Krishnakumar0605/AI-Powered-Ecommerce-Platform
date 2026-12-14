@@ -9,7 +9,7 @@
 
 ## Razorpay checkout
 1. Apply `database/migrations/20261214_add_payment_columns.sql` in the Supabase SQL Editor.
-2. Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as backend environment variables. Start with Razorpay Test Mode.
+2. Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as backend environment variables. Start with Razorpay Test Mode and enable automatic payment capture in the Razorpay dashboard.
 3. Configure the webhook URL as `https://YOUR_API_HOST/api/payments/webhook` and subscribe to `payment.captured`.
 4. The browser calls `POST /api/payments/checkout` with `shippingName` and `shippingAddress`. The server calculates the total from the database and creates a Razorpay order.
 5. Razorpay Checkout returns `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature`. Send these to `POST /api/payments/verify` as `orderId`, `paymentId`, and `signature`.
