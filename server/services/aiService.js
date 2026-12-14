@@ -45,7 +45,7 @@ async function answerShoppingQuestion(message) {
   const answer = Array.isArray(result.output)
     ? result.output.flatMap((item) => Array.isArray(item.content) ? item.content : [])
       .filter((part) => part.type === "output_text" && typeof part.text === "string")
-      .map((part) => part.text).join("\\n").trim()
+      .map((part) => part.text).join(" ").trim()
     : "";
   if (!answer) {
     const error = new Error("The shopping assistant returned an empty response. Please try again.");
