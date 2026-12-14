@@ -1,4 +1,5 @@
 const orders = require("../models/orderModel");
+const { normalizeShippingDetails } = require("../utils/checkoutValidation");
 
 function validId(value) {
   const id = Number(value);
@@ -7,13 +8,10 @@ function validId(value) {
 
 async function checkout(req, res, next) {
   try {
-    const shippingName = String(req.body.shippingName || "").trim();
-    const shippingAddress = String(req.body.shippingAddress || "").trim();
-    if (shippingName.length < 2 || shippingName.length > 100 || shippingAddress.length < 10 || shippingAddress.length > 1000) {
-      return res.status(400).json({ message: "Provide a valid shippingName and shippingAddress." });
-    }
-    const order = await orders.checkout(req.user.sub, shippingName, shippingAddress);
-    return res.status(201).json({ message: "Order placed successfully.", order });
+    const shipping = normalizeShippingDetails(req.body);
+    if (!shipping) return res.status(400).json({ message: "Provide a valid shipping name and address." });
+    const order = await orders.checkout(req.user.sub, shipping.shippingName, shipping.shippingAddress);
+    return res.status(201).json({ message: "Order placed successfully with Cash on Delivery.", order });
   } catch (error) { return next(error); }
 }
 
