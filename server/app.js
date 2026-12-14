@@ -12,12 +12,17 @@ const port = Number(process.env.PORT) || 3000;
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:3000" }));
+// Razorpay sends a signed raw JSON payload. Keep this route before express.json().
+app.post("/api/payments/webhook", express.raw({ type: "application/json", limit: "256kb" }),
+  require("./controllers/paymentController").webhook);
 app.use(express.json({ limit: "100kb" }));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "ecommerce-api" }));
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/products", require("./routes/productRoutes"));
 app.use("/api/cart", require("./routes/cartRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
+app.use("/api/payments", require("./routes/paymentRoutes"));
+app.use("/api/ai", require("./routes/aiRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found." }));
 app.use(express.static(path.join(__dirname, "../client")));
