@@ -48,7 +48,7 @@ async function attachGatewayOrder(orderId, userId, gatewayOrderId) {
 
 async function findByGatewayOrder(gatewayOrderId, userId) {
   const values = [gatewayOrderId];
-  let sql = "SELECT id, user_id, payment_status FROM orders WHERE razorpay_order_id = $1";
+  let sql = "SELECT id, user_id, payment_status, total_amount FROM orders WHERE razorpay_order_id = $1";
   if (userId !== undefined) { values.push(userId); sql += " AND user_id = $2"; }
   const result = await db.query(sql, values);
   return result.rows[0] || null;
@@ -58,14 +58,14 @@ async function markPaid(orderId, paymentId) {
   const result = await db.query(
     `UPDATE orders SET payment_status = 'paid', razorpay_payment_id = $2,
        status = 'confirmed', paid_at = NOW(), updated_at = NOW()
-     WHERE id = $1 AND payment_status <> 'paid'
+     WHERE id = $1 AND payment_status = 'created'
      RETURNING id, status, payment_status, total_amount`, [orderId, paymentId]);
   if (result.rowCount) return result.rows[0];
   const existing = await db.query(
     "SELECT id, status, payment_status, total_amount FROM orders WHERE id = $1 AND payment_status = 'paid' AND razorpay_payment_id = $2",
     [orderId, paymentId]);
   if (existing.rowCount) return existing.rows[0];
-  const error = new Error("Order could not be marked as paid."); error.status = 409; throw error;
+  const error = new Error("Order could not be marked as paid. Check payment status with support."); error.status = 409; throw error;
 }
 
 async function markFailed(gatewayOrderId) {
