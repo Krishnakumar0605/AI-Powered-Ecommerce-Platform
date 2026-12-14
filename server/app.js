@@ -16,13 +16,17 @@ app.use(express.json({ limit: "100kb" }));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "ecommerce-api" }));
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/products", require("./routes/productRoutes"));
+app.use("/api/cart", require("./routes/cartRoutes"));
 app.use("/api", (req, res) => res.status(404).json({ message: "API route not found." }));
 app.use(express.static(path.join(__dirname, "../client")));
 app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) return next(error);
-  return res.status(500).json({
-    message: process.env.NODE_ENV === "production" ? "Unexpected server error." : error.message
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
+  return res.status(status).json({
+    message: process.env.NODE_ENV === "production" && status === 500
+      ? "Unexpected server error."
+      : error.message
   });
 });
 app.listen(port, "0.0.0.0", () => console.log("Server listening on port " + port));
