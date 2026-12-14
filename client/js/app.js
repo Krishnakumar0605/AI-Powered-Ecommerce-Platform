@@ -216,14 +216,17 @@ $("#cart-items").addEventListener("click", async (event) => {
 $("#checkout-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!cart.items.length) { $("#checkout-message").textContent = "Your bag is empty."; return; }
-  const form = new FormData(event.currentTarget);
-  const button = event.currentTarget.querySelector("button");
+  const checkoutForm = event.currentTarget;
+  const form = new FormData(checkoutForm);
+  const button = checkoutForm.querySelector("button");
   button.disabled = true;
   try {
     const data = await api("/api/payments/checkout", {
       method: "POST",
       body: JSON.stringify({ shippingName: form.get("shippingName"), shippingAddress: form.get("shippingAddress") })
     });
+    cart = { items: [], subtotal: "0.00", itemCount: 0 };
+    renderCart();
     if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Please refresh and try again.");
     const checkout = new window.Razorpay({
       key: data.razorpay.keyId,
@@ -244,7 +247,7 @@ $("#checkout-form").addEventListener("submit", async (event) => {
           });
           cart = { items: [], subtotal: "0.00", itemCount: 0 };
           renderCart();
-          event.currentTarget.reset();
+          checkoutForm.reset();
           $("#checkout-message").textContent = "Payment confirmed. Order #" + verified.order.id + " is confirmed.";
           await loadProducts();
           notify("Payment successful. Thank you for your order.");
