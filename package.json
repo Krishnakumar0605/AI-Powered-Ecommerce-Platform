@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server/app.js",
     "dev": "nodemon server/app.js",
-    "check": "node --check server/app.js"
+    "check": "find server client/js -name '*.js' -print0 | xargs -0 -n1 node --check"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
