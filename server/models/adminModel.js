@@ -1,4 +1,5 @@
 const db = require("../config/database");
+const { canTransitionOrderStatus } = require("../utils/orderStatus");
 
 async function createProduct(data) {
   const result = await db.query(
@@ -37,15 +38,7 @@ async function updateOrderStatus(id, status) {
     const current = await client.query("SELECT id, status FROM orders WHERE id=$1 FOR UPDATE", [id]);
     if (!current.rowCount) { await client.query("COMMIT"); return null; }
     const previousStatus = current.rows[0].status;
-    const transitions = {
-      pending: ["confirmed", "cancelled"],
-      confirmed: ["processing", "cancelled"],
-      processing: ["shipped", "cancelled"],
-      shipped: ["delivered"],
-      delivered: [],
-      cancelled: []
-    };
-    if (previousStatus !== status && !transitions[previousStatus]?.includes(status)) {
+    if (!canTransitionOrderStatus(previousStatus, status)) {
       const error = new Error("That order status transition is not allowed."); error.status = 409; throw error;
     }
     if (status === "cancelled" && previousStatus !== "cancelled") {
