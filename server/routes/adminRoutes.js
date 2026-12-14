@@ -8,5 +8,6 @@ router.put("/products/:id", controller.updateProduct);
 router.delete("/products/:id", controller.deactivateProduct);
 router.get("/orders", controller.listOrders);
 router.patch("/orders/:id/status", controller.updateOrderStatus);
+router.patch("/orders/:id/cash-collected", controller.markCashCollected);
 
 module.exports = router;

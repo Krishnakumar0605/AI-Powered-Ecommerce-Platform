@@ -7,11 +7,12 @@
   <title>Northstar Market — Everyday, elevated.</title>
   <link rel="stylesheet" href="/css/styles.css">
   <script src="/js/app.js" defer></script>
+  <script src="/js/dashboard.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="/">NORTHSTAR<span>.</span></a>
-    <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#story">Our story</a></nav>
+    <nav aria-label="Main navigation"><a href="#shop">Shop</a><a href="#orders-section">Orders</a><a href="#story">Our story</a></nav>
     <div class="header-actions"><button id="account-button" class="text-button">Sign in</button><button id="cart-button" class="cart-button">Bag <span id="cart-count">0</span></button></div>
   </header>
   <main>
@@ -28,6 +29,18 @@
     </section>
     <section class="story" id="story"><p class="eyebrow">A LITTLE MORE INTENTION</p><h2>Less noise.<br><em>More meaning.</em></h2><p>We believe the things we bring into our lives should earn their place. Northstar is a growing collection built around quality, usefulness and thoughtful design.</p></section>
   </main>
+  <section class="assistant-section" id="assistant">
+    <div><p class="eyebrow">A LITTLE HELP, WHEN YOU NEED IT</p><h2>Meet your <em>shopping assistant.</em></h2>
+      <p>Ask about products in our current collection. The assistant uses the live catalog to help you compare options.</p></div>
+    <form id="assistant-form" class="assistant-form">
+      <label for="assistant-message">What are you looking for?</label>
+      <textarea id="assistant-message" name="message" rows="3" maxlength="1500" placeholder="I need a thoughtful gift under ₹2,000…" required></textarea>
+      <button class="solid-button" type="submit">Ask the assistant</button>
+      <p id="assistant-answer" class="assistant-answer" role="status" aria-live="polite">Sign in to chat with the shopping assistant.</p>
+    </form>
+  </section>
+  <section id="orders-section" class="dashboard-section" hidden><div class="dashboard-heading"><p class="eyebrow">YOUR ACCOUNT</p><h2>Your <em>orders.</em></h2></div><div id="orders-list" class="dashboard-list"><p class="empty">Sign in to view your orders.</p></div></section>
+  <section id="admin-section" class="dashboard-section" hidden><div class="dashboard-heading"><p class="eyebrow">STORE MANAGEMENT</p><h2>Admin <em>dashboard.</em></h2></div><form id="admin-product-form" class="admin-product-form"><h3>Create or update a product</h3><div class="admin-product-tools"><input id="admin-product-lookup-id" type="number" min="1" placeholder="Product ID to load or deactivate"><button id="admin-load-product" class="text-button" type="button">Load product</button><button id="admin-deactivate-product" class="text-button" type="button">Deactivate product</button></div><input name="id" type="number" min="1" placeholder="Product ID (leave blank to create)"><input name="name" required minlength="2" maxlength="180" placeholder="Product name"><textarea name="description" maxlength="5000" placeholder="Description"></textarea><input name="price" type="number" min="0" step="0.01" required placeholder="Price (INR)"><input name="imageUrl" type="url" placeholder="HTTPS image URL"><input name="category" maxlength="100" placeholder="Category"><input name="stockQuantity" type="number" min="0" step="1" required placeholder="Stock quantity"><button class="solid-button" type="submit">Save product</button><p id="admin-product-message" class="form-message" role="status"></p></form><h3>Manage orders</h3><div id="admin-orders" class="dashboard-list"><p class="empty">Loading orders…</p></div></section>
   <footer><a class="brand" href="/">NORTHSTAR<span>.</span></a><p>Thoughtfully selected. Made for everyday.</p><small>© <span id="year"></span> Northstar Market</small></footer>
 
   <dialog id="account-dialog" class="site-dialog">
@@ -46,7 +59,7 @@
     <form method="dialog" class="dialog-top"><h2>Your bag</h2><button class="icon-button" aria-label="Close">×</button></form>
     <div id="cart-items" class="cart-items"><p class="empty">Your bag is empty.</p></div>
     <div class="cart-summary"><div><span>Subtotal</span><strong id="cart-subtotal">₹0.00</strong></div>
-      <form id="checkout-form" class="stack-form"><label>Delivery name<input name="shippingName" required minlength="2" maxlength="100"></label><label>Delivery address<textarea name="shippingAddress" required minlength="10" maxlength="1000" rows="3"></textarea></label><button class="solid-button" type="submit">Place order</button><p class="form-message" id="checkout-message" role="status"></p></form>
+      <form id="checkout-form" class="stack-form"><label>Delivery name<input name="shippingName" required minlength="2" maxlength="100"></label><label>Delivery address<textarea name="shippingAddress" required minlength="10" maxlength="1000" rows="3"></textarea></label><p class="cod-note">Payment method: <strong>Cash on Delivery</strong>. Pay in cash when your order arrives.</p><button class="solid-button" type="submit">Place COD order</button><p class="form-message" id="checkout-message" role="status"></p></form>
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

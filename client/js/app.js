@@ -8,6 +8,7 @@ const cartDialog = $("#cart-dialog");
 let allProducts = [];
 let cart = { items: [], subtotal: "0.00", itemCount: 0 };
 let authMode = "login";
+let currentUser = null;
 let searchTimer;
 let toastTimer;
 
@@ -142,7 +143,8 @@ function setAuthMode(mode) {
 }
 $("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
+  const authForm = event.currentTarget;
+  const form = new FormData(authForm);
   const payload = { email: form.get("email"), password: form.get("password") };
   if (authMode === "register") payload.name = form.get("name");
   const button = $("#auth-submit");
@@ -152,17 +154,21 @@ $("#auth-form").addEventListener("submit", async (event) => {
       method: "POST", body: JSON.stringify(payload)
     });
     sessionStorage.setItem("northstar_token", data.token);
+    currentUser = data.user;
     updateAccountButton();
+    document.dispatchEvent(new Event("northstar:auth"));
     await refreshCart();
     accountDialog.close();
-    event.currentTarget.reset();
+    authForm.reset();
     notify("Welcome, " + data.user.name + ".");
   } catch (error) { $("#auth-message").textContent = error.message; }
   finally { button.disabled = false; }
 });
 $("#logout-button").addEventListener("click", () => {
   sessionStorage.removeItem("northstar_token");
+  currentUser = null;
   updateAccountButton();
+  document.dispatchEvent(new Event("northstar:auth"));
   refreshCart();
   accountDialog.close();
   notify("You have signed out.");
@@ -216,22 +222,32 @@ $("#cart-items").addEventListener("click", async (event) => {
 $("#checkout-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!cart.items.length) { $("#checkout-message").textContent = "Your bag is empty."; return; }
-  const form = new FormData(event.currentTarget);
-  const button = event.currentTarget.querySelector("button");
+  const checkoutForm = event.currentTarget;
+  const form = new FormData(checkoutForm);
+  const button = checkoutForm.querySelector("button");
   button.disabled = true;
+  $("#checkout-message").textContent = "Placing your order…";
   try {
-    const data = await api("/api/orders/checkout", {
+    const data = await api("/api/orders", {
       method: "POST",
-      body: JSON.stringify({ shippingName: form.get("shippingName"), shippingAddress: form.get("shippingAddress") })
+      body: JSON.stringify({
+        shippingName: form.get("shippingName"),
+        shippingAddress: form.get("shippingAddress")
+      })
     });
     cart = { items: [], subtotal: "0.00", itemCount: 0 };
     renderCart();
-    event.currentTarget.reset();
-    $("#checkout-message").textContent = "Order #" + data.order.id + " placed successfully.";
+    checkoutForm.reset();
+    $("#checkout-message").textContent =
+      "Order #" + data.order.id + " placed successfully. Pay " +
+      money(data.order.total_amount) + " in cash when your order is delivered.";
     await loadProducts();
-    notify("Your order has been placed.");
-  } catch (error) { $("#checkout-message").textContent = error.message; }
-  finally { button.disabled = false; }
+    notify("Order placed with Cash on Delivery.");
+  } catch (error) {
+    $("#checkout-message").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 searchInput.addEventListener("input", () => {
   clearTimeout(searchTimer);
@@ -242,3 +258,29 @@ $("#year").textContent = new Date().getFullYear();
 updateAccountButton();
 loadProducts();
 refreshCart();
+
+// AI shopping assistant
+$("#assistant-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const message = $("#assistant-message").value.trim();
+  const answer = $("#assistant-answer");
+  if (!token()) {
+    answer.textContent = "Please sign in to use the shopping assistant.";
+    accountDialog.showModal();
+    return;
+  }
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  answer.textContent = "Thinking…";
+  try {
+    const data = await api("/api/ai/assistant", {
+      method: "POST",
+      body: JSON.stringify({ message })
+    });
+    answer.textContent = data.answer;
+  } catch (error) {
+    answer.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
