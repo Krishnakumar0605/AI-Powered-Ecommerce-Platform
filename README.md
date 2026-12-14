@@ -26,12 +26,20 @@ source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 
-## Initial endpoints
+## Main endpoints
 GET /api/health
 GET /api/products
 GET /api/products/:id
 POST /api/auth/register
 POST /api/auth/login
+GET /api/cart
+POST /api/cart/items
+POST /api/orders (authenticated Cash on Delivery checkout)
+GET /api/orders (authenticated order history)
+POST /api/ai/assistant (authenticated AI shopping assistant)
+
+## Checkout
+The storefront uses Cash on Delivery. Customers place an order through `POST /api/orders`; the server validates stock, calculates the total from the database, creates the order and clears the cart transactionally. No payment gateway account is required. Apply `database/migrations/20261214_add_cod_payment_method.sql` to an existing Supabase database.
 
 ## Security
 Never commit real secrets. Passwords are bcrypt-hashed and SQL uses parameters. Configure HTTPS, production CORS, rate limiting, input validation and monitoring before public deployment. AI tool calls will be allow-listed and authorized by the backend; the model must never receive arbitrary SQL access.
