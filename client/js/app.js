@@ -220,51 +220,28 @@ $("#checkout-form").addEventListener("submit", async (event) => {
   const form = new FormData(checkoutForm);
   const button = checkoutForm.querySelector("button");
   button.disabled = true;
+  $("#checkout-message").textContent = "Placing your order…";
   try {
-    if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Please refresh and try again.");
-    const data = await api("/api/payments/checkout", {
+    const data = await api("/api/orders", {
       method: "POST",
-      body: JSON.stringify({ shippingName: form.get("shippingName"), shippingAddress: form.get("shippingAddress") })
+      body: JSON.stringify({
+        shippingName: form.get("shippingName"),
+        shippingAddress: form.get("shippingAddress")
+      })
     });
     cart = { items: [], subtotal: "0.00", itemCount: 0 };
     renderCart();
-    const checkout = new window.Razorpay({
-      key: data.razorpay.keyId,
-      amount: data.razorpay.amount,
-      currency: data.razorpay.currency,
-      name: "Northstar Market",
-      description: "Order #" + data.order.id,
-      order_id: data.razorpay.orderId,
-      handler: async (payment) => {
-        try {
-          const verified = await api("/api/payments/verify", {
-            method: "POST",
-            body: JSON.stringify({
-              orderId: payment.razorpay_order_id,
-              paymentId: payment.razorpay_payment_id,
-              signature: payment.razorpay_signature
-            })
-          });
-          cart = { items: [], subtotal: "0.00", itemCount: 0 };
-          renderCart();
-          checkoutForm.reset();
-          $("#checkout-message").textContent = "Payment confirmed. Order #" + verified.order.id + " is confirmed.";
-          await loadProducts();
-          notify("Payment successful. Thank you for your order.");
-        } catch (error) {
-          $("#checkout-message").textContent = "Payment was received by Checkout but could not be verified here. Please keep your payment ID and contact support. " + error.message;
-        }
-      },
-      modal: { ondismiss: () => { $("#checkout-message").textContent = "Checkout closed. If you completed payment, wait for confirmation before trying again."; } },
-      prefill: {},
-      theme: { color: "#26221f" }
-    });
-    checkout.on("payment.failed", (failure) => {
-      $("#checkout-message").textContent = "Payment failed: " + (failure.error?.description || "Please try again.");
-    });
-    checkout.open();
-  } catch (error) { $("#checkout-message").textContent = error.message; }
-  finally { button.disabled = false; }
+    checkoutForm.reset();
+    $("#checkout-message").textContent =
+      "Order #" + data.order.id + " placed successfully. Pay " +
+      money(data.order.total_amount) + " in cash when your order is delivered.";
+    await loadProducts();
+    notify("Order placed with Cash on Delivery.");
+  } catch (error) {
+    $("#checkout-message").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 searchInput.addEventListener("input", () => {
   clearTimeout(searchTimer);
