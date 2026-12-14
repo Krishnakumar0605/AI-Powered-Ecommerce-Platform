@@ -42,11 +42,16 @@ async function answerShoppingQuestion(message) {
     error.status = 502;
     throw error;
   }
-  if (!result.output_text) {
+  const answer = Array.isArray(result.output)
+    ? result.output.flatMap((item) => Array.isArray(item.content) ? item.content : [])
+      .filter((part) => part.type === "output_text" && typeof part.text === "string")
+      .map((part) => part.text).join("\\n").trim()
+    : "";
+  if (!answer) {
     const error = new Error("The shopping assistant returned an empty response. Please try again.");
     error.status = 502;
     throw error;
   }
-  return result.output_text;
+  return answer;
 }
 module.exports = { answerShoppingQuestion };
