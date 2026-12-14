@@ -84,4 +84,26 @@ async function markFailed(gatewayOrderId) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
 }
-module.exports = { createPendingOrder, attachGatewayOrder, findByGatewayOrder, markPaid, markFailed };
+
+async function cancelPendingOrder(orderId, userId) {
+  const client = await db.pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT id, payment_status, razorpay_order_id FROM orders WHERE id = $1 AND user_id = $2 FOR UPDATE",
+      [orderId, userId]
+    );
+    if (!found.rowCount || found.rows[0].payment_status !== "unpaid" || found.rows[0].razorpay_order_id) {
+      await client.query("COMMIT"); return;
+    }
+    const items = await client.query("SELECT product_id, quantity FROM order_items WHERE order_id = $1 AND product_id IS NOT NULL", [orderId]);
+    for (const item of items.rows) {
+      await client.query("UPDATE products SET stock_quantity = stock_quantity + $1, updated_at = NOW() WHERE id = $2", [item.quantity, item.product_id]);
+    }
+    await client.query("UPDATE orders SET payment_status = 'failed', status = 'cancelled', updated_at = NOW() WHERE id = $1", [orderId]);
+    await client.query("COMMIT");
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
+}
+
+module.exports = { createPendingOrder, attachGatewayOrder, findByGatewayOrder, markPaid, markFailed, cancelPendingOrder };
