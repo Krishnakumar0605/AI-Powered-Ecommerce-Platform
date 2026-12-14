@@ -6,7 +6,6 @@
   <meta name="description" content="Northstar Market — thoughtfully selected everyday essentials.">
   <title>Northstar Market — Everyday, elevated.</title>
   <link rel="stylesheet" href="/css/styles.css">
-  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="/js/app.js" defer></script>
 </head>
 <body>
@@ -57,7 +56,7 @@
     <form method="dialog" class="dialog-top"><h2>Your bag</h2><button class="icon-button" aria-label="Close">×</button></form>
     <div id="cart-items" class="cart-items"><p class="empty">Your bag is empty.</p></div>
     <div class="cart-summary"><div><span>Subtotal</span><strong id="cart-subtotal">₹0.00</strong></div>
-      <form id="checkout-form" class="stack-form"><label>Delivery name<input name="shippingName" required minlength="2" maxlength="100"></label><label>Delivery address<textarea name="shippingAddress" required minlength="10" maxlength="1000" rows="3"></textarea></label><button class="solid-button" type="submit">Place order</button><p class="form-message" id="checkout-message" role="status"></p></form>
+      <form id="checkout-form" class="stack-form"><label>Delivery name<input name="shippingName" required minlength="2" maxlength="100"></label><label>Delivery address<textarea name="shippingAddress" required minlength="10" maxlength="1000" rows="3"></textarea></label><p class="cod-note">Payment method: <strong>Cash on Delivery</strong>. Pay in cash when your order arrives.</p><button class="solid-button" type="submit">Place COD order</button><p class="form-message" id="checkout-message" role="status"></p></form>
     </div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
