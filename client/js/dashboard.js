@@ -55,6 +55,23 @@
       await loadAdmin(); await loadOrders();
     } catch (error) { window.alert(error.message); }
   });
+  $("#admin-load-product").addEventListener("click", async () => {
+    const id = Number($("#admin-product-lookup-id").value);
+    if (!Number.isSafeInteger(id) || id < 1) { $("#admin-product-message").textContent = "Enter a valid product ID."; return; }
+    try {
+      const data = await api("/api/products/" + id); const p = data.product; const form = $("#admin-product-form");
+      form.elements.id.value = p.id; form.elements.name.value = p.name; form.elements.description.value = p.description || "";
+      form.elements.price.value = p.price; form.elements.imageUrl.value = p.image_url || ""; form.elements.category.value = p.category || "";
+      form.elements.stockQuantity.value = p.stock_quantity; $("#admin-product-message").textContent = "Product loaded for editing."; 
+    } catch (error) { $("#admin-product-message").textContent = error.message; }
+  });
+  $("#admin-deactivate-product").addEventListener("click", async () => {
+    const id = Number($("#admin-product-lookup-id").value);
+    if (!Number.isSafeInteger(id) || id < 1) { $("#admin-product-message").textContent = "Enter a valid product ID."; return; }
+    if (!window.confirm("Deactivate this product? It will be hidden from the storefront.")) return;
+    try { await api("/api/admin/products/" + id, { method:"DELETE" }); $("#admin-product-message").textContent = "Product deactivated."; }
+    catch (error) { $("#admin-product-message").textContent = error.message; }
+  });
   $("#admin-product-form").addEventListener("submit", async (event) => {
     event.preventDefault(); const form = event.currentTarget; const values = new FormData(form); const id = String(values.get("id") || "").trim();
     const product = { name:values.get("name"), description:values.get("description"), price:Number(values.get("price")), imageUrl:values.get("imageUrl"), category:values.get("category"), stockQuantity:Number(values.get("stockQuantity")) };
