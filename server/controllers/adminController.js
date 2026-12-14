@@ -66,4 +66,14 @@ async function updateOrderStatus(req, res, next) {
   } catch (error) { return next(error); }
 }
 
-module.exports = { createProduct, updateProduct, deactivateProduct, listOrders, updateOrderStatus };
+async function markCashCollected(req, res, next) {
+  try {
+    const id = validId(req.params.id);
+    if (!id) return res.status(400).json({ message: "Invalid order id." });
+    const order = await admin.markCashCollected(id);
+    if (!order) return res.status(409).json({ message: "Cash can be marked as collected only for an unpaid COD order that has been delivered." });
+    return res.json({ message: "Cash collection recorded.", order });
+  } catch (error) { return next(error); }
+}
+
+module.exports = { createProduct, updateProduct, deactivateProduct, listOrders, updateOrderStatus, markCashCollected };
