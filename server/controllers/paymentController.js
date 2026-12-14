@@ -16,12 +16,19 @@ async function createOrder(req, res, next) {
       receipt: "northstar_" + pending.id,
       notes: { internal_order_id: String(pending.id), user_id: String(req.user.sub) }
     });
+    gatewayOrderCreated = true;
     await payments.attachGatewayOrder(pending.id, req.user.sub, gatewayOrder.id);
     return res.status(201).json({
       order: { id: pending.id, totalAmount: pending.total_amount, currency: "INR" },
       razorpay: { orderId: gatewayOrder.id, amount: gatewayOrder.amount, currency: gatewayOrder.currency, keyId: process.env.RAZORPAY_KEY_ID }
     });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (pending && !gatewayOrderCreated) {
+      try { await payments.cancelPendingOrder(pending.id, req.user.sub); }
+      catch (cleanupError) { console.error("Pending order cleanup failed:", cleanupError.message); }
+    }
+    return next(error);
+  }
 }
 
 async function verifyPayment(req, res, next) {
