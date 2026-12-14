@@ -8,6 +8,7 @@ const cartDialog = $("#cart-dialog");
 let allProducts = [];
 let cart = { items: [], subtotal: "0.00", itemCount: 0 };
 let authMode = "login";
+let currentUser = null;
 let searchTimer;
 let toastTimer;
 
@@ -142,7 +143,8 @@ function setAuthMode(mode) {
 }
 $("#auth-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
+  const authForm = event.currentTarget;
+  const form = new FormData(authForm);
   const payload = { email: form.get("email"), password: form.get("password") };
   if (authMode === "register") payload.name = form.get("name");
   const button = $("#auth-submit");
@@ -152,16 +154,18 @@ $("#auth-form").addEventListener("submit", async (event) => {
       method: "POST", body: JSON.stringify(payload)
     });
     sessionStorage.setItem("northstar_token", data.token);
+    currentUser = data.user;
     updateAccountButton();
     await refreshCart();
     accountDialog.close();
-    event.currentTarget.reset();
+    authForm.reset();
     notify("Welcome, " + data.user.name + ".");
   } catch (error) { $("#auth-message").textContent = error.message; }
   finally { button.disabled = false; }
 });
 $("#logout-button").addEventListener("click", () => {
   sessionStorage.removeItem("northstar_token");
+  currentUser = null;
   updateAccountButton();
   refreshCart();
   accountDialog.close();
