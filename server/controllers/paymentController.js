@@ -3,6 +3,7 @@ const razorpay = require("../services/razorpayService");
 
 async function createOrder(req, res, next) {
   let pending;
+  let gatewayOrderCreated = false;
   try {
     const shippingName = String(req.body.shippingName || "").trim();
     const shippingAddress = String(req.body.shippingAddress || "").trim();
