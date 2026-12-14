@@ -156,6 +156,7 @@ $("#auth-form").addEventListener("submit", async (event) => {
     sessionStorage.setItem("northstar_token", data.token);
     currentUser = data.user;
     updateAccountButton();
+    document.dispatchEvent(new Event("northstar:auth"));
     await refreshCart();
     accountDialog.close();
     authForm.reset();
@@ -167,6 +168,7 @@ $("#logout-button").addEventListener("click", () => {
   sessionStorage.removeItem("northstar_token");
   currentUser = null;
   updateAccountButton();
+  document.dispatchEvent(new Event("northstar:auth"));
   refreshCart();
   accountDialog.close();
   notify("You have signed out.");
