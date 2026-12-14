@@ -10,7 +10,16 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      scriptSrc: ["'self'", "https://checkout.razorpay.com"],
+      frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
+      connectSrc: ["'self'", "https://api.razorpay.com"]
+    }
+  }
+}));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:3000" }));
 // Razorpay sends a signed raw JSON payload. Keep this route before express.json().
 app.post("/api/payments/webhook", express.raw({ type: "application/json", limit: "256kb" }),
