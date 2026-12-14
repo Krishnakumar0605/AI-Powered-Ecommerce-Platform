@@ -221,13 +221,13 @@ $("#checkout-form").addEventListener("submit", async (event) => {
   const button = checkoutForm.querySelector("button");
   button.disabled = true;
   try {
+    if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Please refresh and try again.");
     const data = await api("/api/payments/checkout", {
       method: "POST",
       body: JSON.stringify({ shippingName: form.get("shippingName"), shippingAddress: form.get("shippingAddress") })
     });
     cart = { items: [], subtotal: "0.00", itemCount: 0 };
     renderCart();
-    if (!window.Razorpay) throw new Error("Razorpay Checkout could not load. Please refresh and try again.");
     const checkout = new window.Razorpay({
       key: data.razorpay.keyId,
       amount: data.razorpay.amount,
