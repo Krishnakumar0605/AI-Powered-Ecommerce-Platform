@@ -6,6 +6,7 @@
   <meta name="description" content="Northstar Market — thoughtfully selected everyday essentials.">
   <title>Northstar Market — Everyday, elevated.</title>
   <link rel="stylesheet" href="/css/styles.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="/js/app.js" defer></script>
 </head>
 <body>
@@ -28,6 +29,16 @@
     </section>
     <section class="story" id="story"><p class="eyebrow">A LITTLE MORE INTENTION</p><h2>Less noise.<br><em>More meaning.</em></h2><p>We believe the things we bring into our lives should earn their place. Northstar is a growing collection built around quality, usefulness and thoughtful design.</p></section>
   </main>
+  <section class="assistant-section" id="assistant">
+    <div><p class="eyebrow">A LITTLE HELP, WHEN YOU NEED IT</p><h2>Meet your <em>shopping assistant.</em></h2>
+      <p>Ask about products in our current collection. The assistant uses the live catalog to help you compare options.</p></div>
+    <form id="assistant-form" class="assistant-form">
+      <label for="assistant-message">What are you looking for?</label>
+      <textarea id="assistant-message" name="message" rows="3" maxlength="1500" placeholder="I need a thoughtful gift under ₹2,000…" required></textarea>
+      <button class="solid-button" type="submit">Ask the assistant</button>
+      <p id="assistant-answer" class="assistant-answer" role="status" aria-live="polite">Sign in to chat with the shopping assistant.</p>
+    </form>
+  </section>
   <footer><a class="brand" href="/">NORTHSTAR<span>.</span></a><p>Thoughtfully selected. Made for everyday.</p><small>© <span id="year"></span> Northstar Market</small></footer>
 
   <dialog id="account-dialog" class="site-dialog">
